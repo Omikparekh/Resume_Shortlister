@@ -1,0 +1,155 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Company {
+  id               String   @id @default(uuid())
+  hrName           String
+  companyName      String
+  companyWebsite   String
+  emailId          String   @unique
+  password         String
+  verifiedTenantId String   @unique @default(uuid())
+  
+  jobs             JobCampaign[]
+  candidates       Candidate[]
+  criteria         Criteria?
+  notifications    Notification[]
+  settings         CompanySettings?
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Criteria {
+  id               String   @id @default(uuid())
+  companyId        String   @unique
+  minAiScore       Int      @default(75)
+  minAptScore      Int      @default(65)
+  keywordDensity   Int      @default(40)
+  resumeWeight     Int      @default(50)
+  githubWeight     Int      @default(20)
+  keywordWeight    Int      @default(20)
+  experienceWeight Int      @default(10)
+  aptitudeCutoff   Int      @default(65)
+  maxCandidates    Int      @default(200)
+
+  company          Company  @relation(fields: [companyId], references: [id])
+}
+
+model JobCampaign {
+  id             String   @id @default(uuid())
+  companyId      String
+  jobTitle       String
+  skills         String[]
+  experienceMin  Int
+  keywords       String[]
+  isValid        Boolean  @default(true)
+  companySlug    String   @unique
+  
+  company        Company  @relation(fields: [companyId], references: [id])
+  candidates     Candidate[]
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([companySlug])
+  @@index([companyId])
+}
+
+model Candidate {
+  id                 String   @id @default(uuid())
+  candidateName      String
+  phoneNo            String   // Sanitized E.164 string
+  gmailId            String   @unique // RFC 5322 primary key
+  githubUsername     String?
+  password           String
+  currentPhase       Phase    @default(APPLIED)
+  
+  aiScore            Int?
+  aptScore           Int?
+  strengths          String[]
+  whyMatched         String?
+  interviewQuestions String[]
+  
+  companyId          String
+  jobId              String
+  
+  infractionCount    Int      @default(0)
+  penaltyTriggered   Boolean  @default(false)
+  infractionLog      Json?    @default("[]")
+  
+  company            Company  @relation(fields: [companyId], references: [id])
+  job                JobCampaign @relation(fields: [jobId], references: [id])
+  interviews         Interview[]
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([companyId])
+  @@index([jobId])
+}
+
+model Interview {
+  id             String   @id @default(uuid())
+  candidateId    String
+  date           String
+  time           String
+  platform       String
+  notes          String?
+  status         String   @default("Confirmed")
+  
+  candidate      Candidate @relation(fields: [candidateId], references: [id])
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([candidateId])
+}
+
+enum Phase {
+  APPLIED
+  SCREENING_CLEARED
+  CLOSED
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  companyId   String
+  title       String
+  message     String
+  type        String   @default("SYSTEM") // SYSTEM, INTERVIEW, CANDIDATE, SECURITY
+  priority    String   @default("LOW") // LOW, MEDIUM, HIGH, URGENT
+  isRead      Boolean  @default(false)
+  link        String?
+  
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([companyId])
+}
+
+model CompanySettings {
+  id                 String   @id @default(uuid())
+  companyId          String   @unique
+  theme              String   @default("DARK")
+  language           String   @default("en-US")
+  emailNotifications Boolean  @default(true)
+  pushNotifications  Boolean  @default(false)
+  twoFactorEnabled   Boolean  @default(false)
+  twoFactorSecret    String?
+  dataSharing        Boolean  @default(false)
+  
+  company            Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
