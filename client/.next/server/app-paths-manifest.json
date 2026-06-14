@@ -1,7 +1,0 @@
-{
-  "/auth/page": "app/auth/page.js",
-  "/dashboard/page": "app/dashboard/page.js",
-  "/dashboard/settings/page": "app/dashboard/settings/page.js",
-  "/page": "app/page.js",
-  "/dashboard/notifications/page": "app/dashboard/notifications/page.js"
-}
