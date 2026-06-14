@@ -3,20 +3,24 @@ const MAX_INFRACTIONS = 3;
 
 const logTelemetry = async (req, res) => {
   try {
-    const { candidateId } = req.user;
+    const { applicationId } = req.user;
     const { eventType, metricPayload } = req.body;
 
-    const candidate = await prisma.candidate.findUnique({ where: { id: candidateId } });
-    if (!candidate) return res.status(404).json({ error: "Candidate not found" });
+    const application = await prisma.application.findUnique({ where: { id: applicationId } });
+    if (!application) return res.status(404).json({ error: "Application not found" });
 
-    const newCount = candidate.infractionCount + 1;
-    let logArr = Array.isArray(candidate.infractionLog) ? candidate.infractionLog : [];
+    if (application.currentPhase === 'CLOSED') {
+      return res.status(200).json({ status: "Application already closed, telemetry ignored" });
+    }
+
+    const newCount = application.infractionCount + 1;
+    let logArr = Array.isArray(application.infractionLog) ? application.infractionLog : [];
 
     if (newCount >= MAX_INFRACTIONS) {
       logArr.push({ eventType, timestamp: Date.now(), penalty: true, metricPayload });
       
-      await prisma.candidate.update({
-        where: { id: candidateId },
+      await prisma.application.update({
+        where: { id: applicationId },
         data: {
           currentPhase: 'CLOSED',
           penaltyTriggered: true,
@@ -25,12 +29,12 @@ const logTelemetry = async (req, res) => {
         }
       });
 
-      return res.status(403).json({ error: "Maximum proctoring infractions breached. Exam forcefully closed." });
+      return res.status(423).json({ error: "Maximum proctoring infractions breached. Exam forcefully closed." });
     }
 
     logArr.push({ eventType, metricPayload, timestamp: Date.now() });
-    await prisma.candidate.update({
-      where: { id: candidateId },
+    await prisma.application.update({
+      where: { id: applicationId },
       data: {
         infractionCount: newCount,
         infractionLog: logArr

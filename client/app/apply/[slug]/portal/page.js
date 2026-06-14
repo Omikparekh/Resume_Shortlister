@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import { useApp } from '@/context/AppContext';
-import { getCandidateStatus, uploadResume, generateQuestions, submitAssessment } from '@/lib/api';
+import { getCandidateStatus, uploadResume, generateQuestions, submitAnswers, getPublicJobConfig } from '@/lib/api';
 import CandidateShell from '@/components/shells/CandidateShell';
 import Phase2_ResumeUpload from '@/components/candidate/Phase2_ResumeUpload';
 import Phase3_AIScreening from '@/components/candidate/Phase3_AIScreening';
@@ -13,32 +13,53 @@ const STAGE_MAP = { APPLIED: 1, SCREENING_CLEARED: 5, CLOSED: 5 };
 
 export default function CandidatePortalPage({ params }) {
   const { slug } = params;
-  const { candidateUser, jobConfig } = useApp();
+  const { candidateUser, jobConfig, setJobConfig } = useApp();
   const [phase, setPhase] = useState('RESUME'); // RESUME | AI_SCREENING | APTITUDE | PROCESSING | OUTCOME
   const [candidateStatus, setCandidateStatus] = useState(null);
   const [questions, setQuestions] = useState([]);
   const [outcomeData, setOutcomeData] = useState(null);
 
   useEffect(() => {
-    const loadStatus = async () => {
+    let intervalId;
+
+    const loadData = async () => {
       try {
+        // Fetch latest job config to ensure real-time UI updates if HR edits the job
+        const configRes = await getPublicJobConfig(slug);
+        setJobConfig(configRes.data);
+
         const res = await getCandidateStatus();
         setCandidateStatus(res.data.candidate);
+        
+        // Only override phase if it's materially different to avoid interrupting tests
         if (res.data.candidate.currentPhase === 'CLOSED') {
           setPhase('OUTCOME');
-          setOutcomeData({ passed: false });
+          setOutcomeData({ passed: false, ...res.data.candidate });
         } else if (res.data.candidate.currentPhase === 'SCREENING_CLEARED') {
           setPhase('OUTCOME');
           setOutcomeData({ passed: true, ...res.data.candidate });
         }
-      } catch {}
+      } catch (err) {
+        console.error(err);
+        if (err.response && err.response.status === 410) {
+          setPhase('OUTCOME');
+          setOutcomeData({ passed: false, message: "This recruitment line has been closed or terminated by the employer." });
+        }
+      }
     };
-    loadStatus();
-  }, []);
+    
+    // Initial load
+    loadData();
+
+    // Poll for live updates every 10 seconds
+    intervalId = setInterval(loadData, 10000);
+
+    return () => clearInterval(intervalId);
+  }, [slug, setJobConfig]);
 
   const handleResumeUploaded = () => setPhase('AI_SCREENING');
   const handleScreeningPassed = () => setPhase('APTITUDE');
-  const handleScreeningFailed = () => { setPhase('OUTCOME'); setOutcomeData({ passed: false }); };
+  const handleScreeningFailed = (data) => { setPhase('OUTCOME'); setOutcomeData({ passed: false, ...data }); };
 
   const handleTestStart = async () => {
     try {
@@ -47,23 +68,19 @@ export default function CandidatePortalPage({ params }) {
     } catch { setQuestions([]); }
   };
 
-  const handleTestSubmit = async (responses, scores) => {
+  const handleTestSubmit = async (answers) => {
     setPhase('PROCESSING');
     try {
-      const res = await submitAssessment({
-        responsesArray: responses,
-        scorePayload: { s_ai: scores.aiScore, s_apt: scores.aptScore, c_ai: 70, c_apt: 65 }
-      });
+      const res = await submitAnswers(answers);
+      const { passed, aptScore, aiScore } = res.data;
       setTimeout(() => {
-        if (res.status === 200) {
-          setPhase('OUTCOME');
-          setOutcomeData({ passed: true, ...scores });
-        }
+        setPhase('OUTCOME');
+        setOutcomeData({ passed, aptScore, aiScore });
       }, 4000);
     } catch (err) {
       setTimeout(() => {
         setPhase('OUTCOME');
-        setOutcomeData({ passed: false });
+        setOutcomeData({ passed: false, message: "Aptitude testing failed or encountered an error." });
       }, 4000);
     }
   };

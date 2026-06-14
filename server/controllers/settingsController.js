@@ -75,21 +75,54 @@ const updateProfile = async (req, res) => {
 const exportData = async (req, res) => {
   try {
     const { userId } = req.user;
-    
-    const companyData = await prisma.company.findUnique({
-      where: { id: userId },
+
+    const applications = await prisma.application.findMany({
+      where: { companyId: userId },
       include: {
-        jobs: true,
-        candidates: true,
-        criteria: true,
-        settings: true
-      }
+        candidate: { select: { candidateName: true, gmailId: true, phoneNo: true, githubUsername: true } },
+        job: { select: { jobTitle: true } },
+      },
+      orderBy: { createdAt: 'desc' },
     });
 
-    res.status(200).json({ export: companyData });
+    // Build CSV rows
+    const headers = [
+      'Candidate', 'Email', 'Phone', 'GitHub',
+      'Role', 'Phase', 'AI Score', 'Apt Score',
+      'Infractions', 'Penalty', 'Why Matched', 'Applied On'
+    ];
+
+    const escape = (val) => {
+      const str = String(val ?? '');
+      return str.includes(',') || str.includes('"') || str.includes('\n')
+        ? `"${str.replace(/"/g, '""')}"`
+        : str;
+    };
+
+    const rows = applications.map(app => [
+      escape(app.candidate?.candidateName),
+      escape(app.candidate?.gmailId),
+      escape(app.candidate?.phoneNo),
+      escape(app.candidate?.githubUsername),
+      escape(app.job?.jobTitle),
+      escape(app.currentPhase),
+      escape(app.aiScore ?? ''),
+      escape(app.aptScore ?? ''),
+      escape(app.infractionCount ?? 0),
+      escape(app.penaltyTriggered ? 'Yes' : 'No'),
+      escape(app.whyMatched ?? ''),
+      escape(new Date(app.createdAt).toLocaleDateString('en-IN')),
+    ].join(','));
+
+    const csv = [headers.join(','), ...rows].join('\n');
+    const filename = `candidates_export_${new Date().toISOString().slice(0,10)}.csv`;
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.status(200).send(csv);
   } catch (error) {
     console.error('[settingsController:exportData]', error);
-    res.status(500).json({ error: "Failed to export data" });
+    res.status(500).json({ error: 'Failed to export data' });
   }
 };
 
@@ -97,10 +130,23 @@ const deleteAccount = async (req, res) => {
   try {
     const { userId } = req.user;
     
-    // Prisma Cascade delete handles related records automatically
-    await prisma.company.delete({
-      where: { id: userId }
+    // Prisma deleteMany does not support relation traversal, so we fetch application IDs first
+    const apps = await prisma.application.findMany({
+      where: { companyId: userId },
+      select: { id: true }
     });
+    const appIds = apps.map(a => a.id);
+
+    // Manually delete related records in correct order to prevent foreign key constraint failures
+    await prisma.$transaction([
+      prisma.interview.deleteMany({ where: { applicationId: { in: appIds } } }),
+      prisma.application.deleteMany({ where: { companyId: userId } }),
+      prisma.jobCampaign.deleteMany({ where: { companyId: userId } }),
+      prisma.criteria.deleteMany({ where: { companyId: userId } }),
+      prisma.notification.deleteMany({ where: { companyId: userId } }),
+      prisma.companySettings.deleteMany({ where: { companyId: userId } }),
+      prisma.company.delete({ where: { id: userId } })
+    ]);
 
     res.status(200).json({ message: "Account deleted successfully" });
   } catch (error) {

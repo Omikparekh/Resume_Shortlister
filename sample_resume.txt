@@ -1,0 +1,13 @@
+John Doe
+Software Engineer
+Email: john.candidate@gmail.com
+Phone: +12345678901
+
+Experience:
+- 4 years of experience building scalable backend services and responsive frontend architectures.
+- Expert in React, Node.js, Express, JavaScript, and PostgreSQL.
+- Developed AI-powered platforms and optimized database queries.
+
+Education:
+- B.S. Computer Science, Tech University
+- Focus on algorithms, distributed systems, and machine learning.

@@ -62,8 +62,8 @@ export default function AIScreeningCriteria() {
   return (
     <HrShell>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">AI Screening Criteria</h1>
-        <p className="text-sm text-slate-400">Configure how the AI evaluates and ranks incoming resumes</p>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">AI Screening Criteria</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Configure how the AI evaluates and ranks incoming resumes</p>
       </div>
 
       <div className="max-w-3xl space-y-6">
@@ -74,12 +74,12 @@ export default function AIScreeningCriteria() {
         </div>
 
         {/* Score Thresholds */}
-        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 transition-colors duration-200">
           <div className="flex items-center gap-2 mb-1">
-            <svg className="w-5 h-5 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-            <h2 className="text-base font-bold text-white">Score Thresholds</h2>
+            <svg className="w-5 h-5 text-teal-600 dark:text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">Score Thresholds</h2>
           </div>
-          <p className="text-xs text-slate-500 mb-6">Candidates scoring below these thresholds are automatically rejected</p>
+          <p className="text-xs text-slate-500 dark:text-slate-500 mb-6">Candidates scoring below these thresholds are automatically rejected</p>
           <div className="grid grid-cols-3 gap-5">
             {[
               { label: 'Min AI Resume Score', sub: 'Out of 100 — below this = rejected', key: 'minAiScore', suffix: '/100' },
@@ -87,12 +87,12 @@ export default function AIScreeningCriteria() {
               { label: 'Keyword Match Density', sub: 'Min % of target keywords present', key: 'keywordDensity', suffix: '%' },
             ].map(({ label, sub, key, suffix }) => (
               <div key={key}>
-                <p className="text-sm font-medium text-slate-300 mb-1">{label}</p>
-                <p className="text-xs text-slate-600 mb-3">{sub}</p>
+                <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{label}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-600 mb-3">{sub}</p>
                 <div className="relative flex items-center">
                   <input type="number" min="0" max="100" value={form[key]} onChange={set(key)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-lg font-bold text-white focus:outline-none focus:border-teal-500 pr-14"/>
-                  <span className="absolute right-4 text-slate-500 text-sm">{suffix}</span>
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-4 py-3 text-lg font-bold text-slate-900 dark:text-white focus:outline-none focus:border-teal-500 pr-14 transition-colors"/>
+                  <span className="absolute right-4 text-slate-500 dark:text-slate-500 text-sm">{suffix}</span>
                 </div>
               </div>
             ))}
@@ -100,10 +100,10 @@ export default function AIScreeningCriteria() {
         </div>
 
         {/* AI Scoring Weights */}
-        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
-          <h2 className="text-base font-bold text-white mb-1">AI Scoring Weights</h2>
-          <p className="text-xs text-slate-500 mb-6">Total must equal 100% — determines how each dimension contributes to the AI score
-            <span className={`ml-2 font-bold ${total === 100 ? 'text-teal-400' : 'text-red-400'}`}>(Current: {total}%)</span>
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 transition-colors duration-200">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white mb-1">AI Scoring Weights</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-500 mb-6">Total must equal 100% — determines how each dimension contributes to the AI score
+            <span className={`ml-2 font-bold ${total === 100 ? 'text-teal-600 dark:text-teal-400' : 'text-red-500 dark:text-red-400'}`}>(Current: {total}%)</span>
           </p>
           <div className="grid grid-cols-2 gap-5">
             {[
@@ -115,16 +115,16 @@ export default function AIScreeningCriteria() {
               <div key={key}>
                 <div className="flex justify-between mb-1">
                   <div>
-                    <p className="text-sm font-medium text-slate-300">{label}</p>
-                    <p className="text-xs text-slate-600">{sub}</p>
+                    <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{label}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-600">{sub}</p>
                   </div>
                 </div>
                 <div className="relative flex items-center mt-2">
                   <input type="number" min="0" max="100" value={form[key]} onChange={set(key)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-xl font-bold text-white focus:outline-none focus:border-teal-500 pr-10"/>
-                  <span className="absolute right-4 text-slate-500 text-sm">%</span>
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-4 py-3 text-xl font-bold text-slate-900 dark:text-white focus:outline-none focus:border-teal-500 pr-10 transition-colors"/>
+                  <span className="absolute right-4 text-slate-500 dark:text-slate-500 text-sm">%</span>
                 </div>
-                <div className="mt-2 h-1 bg-slate-800 rounded-full overflow-hidden">
+                <div className="mt-2 h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                   <div className="h-full bg-teal-500 rounded-full transition-all" style={{ width: `${form[key]}%` }}/>
                 </div>
               </div>
@@ -133,21 +133,21 @@ export default function AIScreeningCriteria() {
         </div>
 
         {/* Pipeline Controls */}
-        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
-          <h2 className="text-base font-bold text-white mb-1">Pipeline Controls</h2>
-          <p className="text-xs text-slate-500 mb-6">Capacity and cutoff settings per job posting</p>
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 transition-colors duration-200">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white mb-1">Pipeline Controls</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-500 mb-6">Capacity and cutoff settings per job posting</p>
           <div className="grid grid-cols-2 gap-5">
             {[
               { label: 'Aptitude Passing Cutoff', sub: 'Minimum score to be forwarded to HR finalist pool', key: 'aptitudeCutoff', suffix: '/100' },
               { label: 'Max Candidates Per Job', sub: 'Cap on total applicants before pipeline pauses', key: 'maxCandidates', suffix: '' },
             ].map(({ label, sub, key, suffix }) => (
               <div key={key}>
-                <p className="text-sm font-medium text-slate-300 mb-1">{label}</p>
-                <p className="text-xs text-slate-600 mb-3">{sub}</p>
+                <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{label}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-600 mb-3">{sub}</p>
                 <div className="relative flex items-center">
                   <input type="number" value={form[key]} onChange={set(key)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-xl font-bold text-white focus:outline-none focus:border-teal-500 pr-14"/>
-                  {suffix && <span className="absolute right-4 text-slate-500 text-sm">{suffix}</span>}
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-4 py-3 text-xl font-bold text-slate-900 dark:text-white focus:outline-none focus:border-teal-500 pr-14 transition-colors"/>
+                  {suffix && <span className="absolute right-4 text-slate-500 dark:text-slate-500 text-sm">{suffix}</span>}
                 </div>
               </div>
             ))}
@@ -156,13 +156,13 @@ export default function AIScreeningCriteria() {
 
         {/* Actions */}
         <div className="flex items-center justify-between">
-          <button onClick={handleReset} className="flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors">
+          <button onClick={handleReset} className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             Reset Defaults
           </button>
           <button onClick={handleSave} disabled={total !== 100 || saving}
             className={`flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold text-white transition-all
-              ${total === 100 ? 'bg-teal-600 hover:bg-teal-500' : 'bg-slate-700 opacity-50 cursor-not-allowed'}`}>
+              ${total === 100 ? 'bg-teal-600 hover:bg-teal-500' : 'bg-slate-300 dark:bg-slate-700 opacity-50 cursor-not-allowed'}`}>
             {saved ? (
               <><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"/></svg>Saved!</>
             ) : saving ? (

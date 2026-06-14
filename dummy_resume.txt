@@ -1,0 +1,7 @@
+John Doe
+Software Engineer
+Skills: React, Node.js, Next.js, Prisma, SQL, AI integration
+Experience:
+- Built full-stack apps with Next.js and Prisma
+- Implemented AI pipelines using OpenAI API
+- Excellent problem-solving skills

@@ -1,5 +1,6 @@
 const prisma = require('../prisma/client');
 const { secureTenantFilter } = require('../middleware/tenantIsolation');
+const { isJobActive } = require('../middleware/linkValidation');
 
 const createJob = async (req, res) => {
   try {
@@ -42,7 +43,7 @@ const closeJob = async (req, res) => {
 
     await prisma.jobCampaign.update({
       where: { id },
-      data: { isValid: false }
+      data: { manualClose: true, isValid: false, status: "CLOSED" }
     });
 
     res.status(200).json({ message: "Recruitment line terminated successfully" });
@@ -57,21 +58,20 @@ const getJobs = async (req, res) => {
     const { verifiedTenantId, userId } = req.user;
     
     const jobsRaw = await prisma.jobCampaign.findMany({
-      where: { companyId: userId }
+      where: { companyId: userId },
+      include: {
+        _count: {
+          select: { applications: true }
+        }
+      },
+      orderBy: { createdAt: 'desc' }
     });
-    
-    const candidateCounts = await prisma.candidate.groupBy({
-      by: ['jobId'],
-      _count: { id: true },
-      where: { companyId: userId }
-    });
-    
-    const countMap = candidateCounts.reduce((acc, curr) => {
-      acc[curr.jobId] = curr._count.id;
-      return acc;
-    }, {});
 
-    const jobs = jobsRaw.map(job => ({ ...job, _count: { candidates: countMap[job.id] || 0 } }));
+    const jobs = jobsRaw.map(job => ({
+      ...job,
+      _count: { candidates: job._count?.applications || 0 }
+    }));
+    
     res.status(200).json({ jobs });
   } catch (error) {
     console.error('[jobController:getJobs]', error);
@@ -86,13 +86,11 @@ const getPublicJobConfig = async (req, res) => {
     const job = await prisma.jobCampaign.findUnique({
       where: { companySlug },
       include: {
-        company: {
-          select: { companyName: true, companyWebsite: true }
-        }
+        company: true
       }
     });
 
-    if (!job || !job.isValid) {
+    if (!isJobActive(job)) {
       return res.status(410).json({ error: "Recruitment Line Terminated - Campaign Dead" });
     }
 
@@ -105,7 +103,7 @@ const getPublicJobConfig = async (req, res) => {
     });
   } catch (error) {
     console.error('[jobController:getPublicJobConfig]', error);
-    res.status(500).json({ error: "Failed to fetch job configuration" });
+    res.status(500).json({ error: "Failed to fetch job configuration", details: error.message });
   }
 };
 const deleteJob = async (req, res) => {
@@ -121,8 +119,8 @@ const deleteJob = async (req, res) => {
       return res.status(404).json({ error: "Job not found or access denied" });
     }
 
-    // Delete associated candidates to prevent foreign key constraint failures
-    await prisma.candidate.deleteMany({
+    // Delete associated applications to prevent foreign key constraint failures
+    await prisma.application.deleteMany({
       where: { jobId: id, companyId: userId }
     });
 
@@ -137,4 +135,35 @@ const deleteJob = async (req, res) => {
   }
 };
 
-module.exports = { createJob, closeJob, getJobs, getPublicJobConfig, deleteJob };
+const updateJob = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userId } = req.user;
+    const { jobTitle, skills, experienceMin, keywords } = req.body;
+
+    const job = await prisma.jobCampaign.findFirst({
+      where: { id, companyId: userId }
+    });
+
+    if (!job) {
+      return res.status(404).json({ error: "Job not found or access denied" });
+    }
+
+    const updatedJob = await prisma.jobCampaign.update({
+      where: { id },
+      data: {
+        jobTitle,
+        skills,
+        experienceMin,
+        keywords
+      }
+    });
+
+    res.status(200).json({ message: "Job updated successfully", job: updatedJob });
+  } catch (error) {
+    console.error('[jobController:updateJob]', error);
+    res.status(500).json({ error: "Failed to update job" });
+  }
+};
+
+module.exports = { createJob, closeJob, getJobs, getPublicJobConfig, deleteJob, updateJob };

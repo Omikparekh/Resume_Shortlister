@@ -3,29 +3,19 @@ const prisma = require('../prisma/client');
 const getNotifications = async (req, res) => {
   try {
     const { userId } = req.user;
+    if (!userId) {
+      return res.status(400).json({ error: "User ID not found in token" });
+    }
+
     const notifications = await prisma.notification.findMany({
       where: { companyId: userId },
       orderBy: { createdAt: 'desc' }
     });
-    
-    // Auto-create a welcome notification if none exist
-    if (notifications.length === 0) {
-      const welcome = await prisma.notification.create({
-        data: {
-          companyId: userId,
-          title: "Welcome to ResumeShortlister",
-          message: "Your HR dashboard is ready. Setup your criteria to begin.",
-          type: "SYSTEM",
-          priority: "HIGH"
-        }
-      });
-      return res.status(200).json({ notifications: [welcome] });
-    }
 
     res.status(200).json({ notifications });
   } catch (error) {
     console.error('[notificationController:getNotifications]', error);
-    res.status(500).json({ error: "Failed to fetch notifications" });
+    res.status(500).json({ error: "Failed to fetch notifications", details: error.message });
   }
 };
 

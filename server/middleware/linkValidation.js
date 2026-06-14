@@ -1,5 +1,16 @@
 const prisma = require('../prisma/client');
 
+const isJobActive = (job) => {
+  if (!job) return false;
+  if (job.status !== 'PUBLISHED') return false;
+  if (job.archived) return false;
+  if (job.disabled) return false;
+  if (job.manualClose) return false;
+  if (job.expiryDate && new Date(job.expiryDate) < new Date()) return false;
+  if (job.isValid === false) return false; // Legacy fallback
+  return true;
+};
+
 const evaluateCampaignValidity = async (req, res, next) => {
   try {
     const companySlug = req?.params?.companySlug || req?.body?.companySlug;
@@ -11,7 +22,7 @@ const evaluateCampaignValidity = async (req, res, next) => {
       where: { companySlug }
     });
 
-    if (!job || job.isValid === false) {
+    if (!isJobActive(job)) {
       console.warn(`[TERMINATION EVENT] Blocked access to dead campaign: ${companySlug}`);
       return res.status(410).json({ error: "Recruitment Line Terminated - Campaign Dead" });
     }
@@ -29,4 +40,4 @@ const evaluateCampaignValidity = async (req, res, next) => {
   }
 };
 
-module.exports = { evaluateCampaignValidity };
+module.exports = { evaluateCampaignValidity, isJobActive };
