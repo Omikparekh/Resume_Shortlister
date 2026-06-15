@@ -1,5 +1,6 @@
 import '@/styles/globals.css';
 import { AppProvider } from '@/context/AppContext';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 
 export const metadata = {
   title: 'Resume Shortlister Platform',
@@ -16,6 +17,7 @@ export default function RootLayout({ children }) {
       </head>
       <body suppressHydrationWarning>
         <AppProvider>{children}</AppProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
